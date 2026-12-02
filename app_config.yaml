@@ -1,0 +1,38 @@
+servers:
+  - host: "127.0.0.1"
+    ports: [3000]
+    server_name: "localhost"
+    is_default: true
+    client_max_body_size: 10485760
+    max_header_size: 8192
+    max_uri_size: 4096
+    error_pages:
+      404: "./error_pages/404.html"
+      500: "./error_pages/500.html"
+    routes:
+      # Landing page redirects to login
+      - path: "/"
+        methods: ["GET"]
+        redirect:
+          url: "/static/index.html"
+          permanent: false
+
+      # Static files (HTML, CSS, JS)
+      - path: "/static"
+        methods: ["GET"]
+        root: "./app/static"
+        index: "index.html"
+
+      # CGI endpoints (auth, upload, files)
+      - path: "/cgi"
+        methods: ["GET", "POST"]
+        root: "./app/cgi"
+        cgi:
+          extension: ".py"
+          interpreter: "/usr/bin/python3"
+
+      # Serve uploaded files
+      - path: "/uploads"
+        methods: ["GET"]
+        root: "./app/uploads"
+        directory_listing: true

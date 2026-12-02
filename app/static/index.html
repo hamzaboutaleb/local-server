@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - FileVault</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>FileVault</h1>
+            <p class="subtitle">Sign in to manage your files</p>
+            <div id="error" class="error"></div>
+            <form id="loginForm">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" required placeholder="Enter your username">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required placeholder="Enter your password">
+                <button type="submit" style="width:100%">Sign In</button>
+            </form>
+            <a href="/static/register.html" class="link">Don't have an account? Register</a>
+        </div>
+    </div>
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errEl = document.getElementById('error');
+            errEl.classList.remove('show');
+
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                const resp = await fetch('/cgi/login.py', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: 'username=' + encodeURIComponent(username) + '&password=' + encodeURIComponent(password)
+                });
+                const data = await resp.json();
+                if (data.ok) {
+                    window.location.href = '/static/dashboard.html';
+                } else {
+                    errEl.textContent = data.error || 'Login failed';
+                    errEl.classList.add('show');
+                }
+            } catch (err) {
+                errEl.textContent = 'Connection error';
+                errEl.classList.add('show');
+            }
+        });
+    </script>
+</body>
+</html>

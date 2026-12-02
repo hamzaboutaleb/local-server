@@ -1,0 +1,43 @@
+servers:
+  - host: "127.0.0.1"
+    ports: [8080, 8081]
+    server_name: "localhost"
+    is_default: true
+    client_max_body_size: 10485760  # 10 MB
+    max_header_size: 8192            # 8 KB
+    max_uri_size: 4096               # 4 KB
+    error_pages:
+      404: "./error_pages/404.html"
+      500: "./error_pages/500.html"
+    routes:
+      - path: "/"
+        methods: ["GET"]
+        root: "./www"
+        index: "index.html"
+        directory_listing: false
+
+      - path: "/files"
+        methods: ["GET"]
+        root: "./www"
+        directory_listing: true
+
+      - path: "/upload"
+        methods: ["POST"]
+        root: "./www"
+        upload_dir: "./uploads"
+
+      - path: "/cgi-bin"
+        methods: ["GET", "POST"]
+        root: "./cgi-bin"
+        cgi:
+          extension: ".py"
+          interpreter: "/usr/bin/python3"
+
+      - path: "/redirect"
+        redirect:
+          url: "/"
+          permanent: false
+
+      - path: "/delete-test"
+        methods: ["DELETE"]
+        root: "./uploads"

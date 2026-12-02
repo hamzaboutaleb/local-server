@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - FileVault</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="nav">
+        <span class="nav-brand">FileVault</span>
+        <div class="nav-user">
+            <span id="userDisplay">...</span>
+            <button class="btn-danger" onclick="logout()" style="padding:6px 14px;font-size:13px">Logout</button>
+        </div>
+    </div>
+    <div class="container wide">
+        <!-- Upload -->
+        <div class="card">
+            <h2>Upload File</h2>
+            <div id="uploadError" class="error"></div>
+            <div id="uploadSuccess" class="success"></div>
+            <form id="uploadForm">
+                <div class="upload-area">
+                    <input type="file" id="fileInput" name="file" required>
+                </div>
+                <button type="submit">Upload</button>
+            </form>
+        </div>
+
+        <!-- Files -->
+        <div class="card">
+            <h2>Your Files</h2>
+            <div id="filesLoading" class="empty">Loading...</div>
+            <ul id="fileList" class="file-list" style="display:none"></ul>
+            <div id="filesEmpty" class="empty" style="display:none">No files uploaded yet.</div>
+        </div>
+    </div>
+
+    <script>
+        // Check auth on page load
+        async function checkAuth() {
+            try {
+                const resp = await fetch('/cgi/check.py');
+                const data = await resp.json();
+                if (!data.ok) {
+                    window.location.href = '/static/index.html';
+                    return;
+                }
+                document.getElementById('userDisplay').textContent = data.username;
+                loadFiles();
+            } catch (e) {
+                window.location.href = '/static/index.html';
+            }
+        }
+
+        // Load file list
+        async function loadFiles() {
+            const loading = document.getElementById('filesLoading');
+            const list = document.getElementById('fileList');
+            const empty = document.getElementById('filesEmpty');
+            try {
+                const resp = await fetch('/cgi/files.py');
+                const data = await resp.json();
+                loading.style.display = 'none';
+                if (data.files && data.files.length > 0) {
+                    list.style.display = 'block';
+                    list.innerHTML = '';
+                    data.files.forEach(f => {
+                        const li = document.createElement('li');
+                        li.innerHTML =
+                            '<span class="file-name"><a href="/uploads/' + encodeURIComponent(f.name) + '" target="_blank">' +
+                            escapeHtml(f.name) + '</a></span>' +
+                            '<span class="file-size">' + formatSize(f.size) + '</span>';
+                        list.appendChild(li);
+                    });
+                } else {
+                    empty.style.display = 'block';
+                }
+            } catch (e) {
+                loading.textContent = 'Failed to load files';
+            }
+        }
+
+        // Upload form
+        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errEl = document.getElementById('uploadError');
+            const okEl = document.getElementById('uploadSuccess');
+            errEl.classList.remove('show');
+            okEl.classList.remove('show');
+
+            const fileInput = document.getElementById('fileInput');
+            if (!fileInput.files.length) return;
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            try {
+                const resp = await fetch('/cgi/upload.py', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await resp.json();
+                if (data.ok) {
+                    okEl.textContent = 'File "' + data.filename + '" uploaded successfully!';
+                    okEl.classList.add('show');
+                    fileInput.value = '';
+                    loadFiles();
+                } else {
+                    errEl.textContent = data.error || 'Upload failed';
+                    errEl.classList.add('show');
+                }
+            } catch (err) {
+                errEl.textContent = 'Connection error';
+                errEl.classList.add('show');
+            }
+        });
+
+        async function logout() {
+            await fetch('/cgi/logout.py', { method: 'POST' });
+            window.location.href = '/static/index.html';
+        }
+
+        function formatSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / 1048576).toFixed(1) + ' MB';
+        }
+
+        function escapeHtml(s) {
+            return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+
+        checkAuth();
+    </script>
+</body>
+</html>

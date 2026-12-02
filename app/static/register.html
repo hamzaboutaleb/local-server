@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - FileVault</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>Create Account</h1>
+            <p class="subtitle">Register to start uploading files</p>
+            <div id="error" class="error"></div>
+            <div id="success" class="success"></div>
+            <form id="registerForm">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" required placeholder="Choose a username" minlength="3">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required placeholder="Choose a password" minlength="4">
+                <label for="confirm">Confirm Password</label>
+                <input type="password" id="confirm" name="confirm" required placeholder="Repeat your password">
+                <button type="submit" style="width:100%">Register</button>
+            </form>
+            <a href="/static/index.html" class="link">Already have an account? Sign in</a>
+        </div>
+    </div>
+    <script>
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errEl = document.getElementById('error');
+            const okEl = document.getElementById('success');
+            errEl.classList.remove('show');
+            okEl.classList.remove('show');
+
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const confirm = document.getElementById('confirm').value;
+
+            if (password !== confirm) {
+                errEl.textContent = 'Passwords do not match';
+                errEl.classList.add('show');
+                return;
+            }
+
+            try {
+                const resp = await fetch('/cgi/register.py', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: 'username=' + encodeURIComponent(username) + '&password=' + encodeURIComponent(password)
+                });
+                const data = await resp.json();
+                if (data.ok) {
+                    okEl.textContent = 'Account created! Redirecting to login...';
+                    okEl.classList.add('show');
+                    setTimeout(() => { window.location.href = '/static/index.html'; }, 1500);
+                } else {
+                    errEl.textContent = data.error || 'Registration failed';
+                    errEl.classList.add('show');
+                }
+            } catch (err) {
+                errEl.textContent = 'Connection error';
+                errEl.classList.add('show');
+            }
+        });
+    </script>
+</body>
+</html>
